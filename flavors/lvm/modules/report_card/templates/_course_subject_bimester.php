@@ -56,7 +56,16 @@
         <?php if ($is_repproved): ?>
           <?php echo $course_subject_student->getFinalAvg() ?>
         <?php else: ?>
+          <?php if( !is_null($course_result) && $course_result->getCourseSubjectStudent()->getIsNotAverageable() && ! is_null($course_result->getCourseSubjectStudent()->getNotAverageableCalification())): ?>
+            <?php if($course_result->getCourseSubjectStudent()->getNotAverageableCalification() == NotAverageableCalificationType::APPROVED || !is_null($course_result->getCourseSubjectStudent()->getStudentApprovedCareerSubject())): ?>
+              <?php echo __("Trayectoria completa"); ?>
+            <?php else: ?>  
+                <?php echo __("Trayectoria en curso"); ?>
+            <?php endif; ?>
+          
+          <?php else: ?> 
           <?php echo $student->getPromDef($course_result) ?>
+          <?php endif ?>
         <?php endif ?>
       </td>
 
@@ -74,7 +83,7 @@
   <?php endforeach; ?>
     
   
-  <?php $css_one_q= $student->getCourseSubjectStudentsForFirstQuaterly( $student_career_school_year)?>
+  <?php /*  $css_one_q= $student->getCourseSubjectStudentsForFirstQuaterly( $student_career_school_year)?>
   <?php if(count($css_one_q) > 0):?>
   <?php $count_marks = 0; ?>
   <?php foreach ($css_one_q as $course_subject_student): ?>
@@ -126,7 +135,16 @@
         <?php if ($is_repproved): ?>
           <?php echo $course_subject_student->getFinalAvg() ?>
         <?php else: ?>
+          <?php if( !is_null($course_result) && $course_result->getCourseSubjectStudent()->getIsNotAverageable() && ! is_null($course_result->getCourseSubjectStudent()->getNotAverageableCalification())): ?>
+            <?php if($course_result->getCourseSubjectStudent()->getNotAverageableCalification() == NotAverageableCalificationType::APPROVED || !is_null($course_result->getCourseSubjectStudent()->getStudentApprovedCareerSubject())): ?>
+              <?php echo __("Trayectoria completa"); ?>
+            <?php else: ?>
+                <?php echo __("Trayectoria en curso"); ?>
+            <?php endif; ?>
+          
+          <?php else: ?> 
           <?php echo $student->getPromDef($course_result) ?>
+          <?php endif ?>
         <?php endif ?>
       </td>
 
@@ -142,7 +160,7 @@
 
     </tr>
   <?php endforeach; ?>
-  <?php endif;?>  
+  <?php endif; */ ?>  
 </table>
 
 
@@ -180,13 +198,22 @@
         <td><?php #echo $course_subject_student->getLastStudentDisapprovedCourseSubject()  ?></td>
       <?php endif; ?>
 
-      <?php if ($is_repproved): ?>
-        <?php $mark = $course_subject_student->getFinalAvg() ?>
-      <?php else: ?>
-        <?php $mark = $student->getPromDef($course_result) ?>
-      <?php endif ?>
-
-        <td><?php echo $mark ?></td>
+      <td>
+        <?php if ($is_repproved): ?>
+          <?php echo $course_subject_student->getFinalAvg() ?>
+        <?php else: ?>
+          <?php if( !is_null($course_result) && $course_result->getCourseSubjectStudent()->getIsNotAverageable() && ! is_null($course_result->getCourseSubjectStudent()->getNotAverageableCalification())): ?>
+            <?php if($course_result->getCourseSubjectStudent()->getNotAverageableCalification() == NotAverageableCalificationType::APPROVED): ?>
+              <?php echo __("Trayectoria completa"); ?>
+            <?php else: ?>  
+                <?php echo __("Trayectoria en curso"); ?>
+            <?php endif; ?>
+          
+          <?php else: ?> 
+          <?php echo $student->getPromDef($course_result) ?>
+          <?php endif ?>
+        <?php endif ?>
+      </td>
 
       <?php if (!$division->hasAttendanceForDay()): ?>
         <?php foreach ($periods[1] as $period): ?>
@@ -202,7 +229,7 @@
   <?php endforeach; ?>
     
     
-  <?php $css_two_q= $student->getCourseSubjectStudentsForSecondQuaterly( $student_career_school_year)?>
+  <?php /* $css_two_q= $student->getCourseSubjectStudentsForSecondQuaterly( $student_career_school_year)?>
   <?php if(count($css_two_q) > 0):?>
   <?php $count_marks = 0; ?>
   <?php foreach ($css_two_q as $course_subject_student): ?>
@@ -250,7 +277,16 @@
         <?php if ($is_repproved): ?>
           <?php echo $course_subject_student->getFinalAvg() ?>
         <?php else: ?>
+          <?php if( !is_null($course_result) && $course_result->getCourseSubjectStudent()->getIsNotAverageable() && ! is_null($course_result->getCourseSubjectStudent()->getNotAverageableCalification())): ?>
+            <?php if($course_result->getCourseSubjectStudent()->getNotAverageableCalification() == NotAverageableCalificationType::APPROVED): ?>
+              <?php echo __("Trayectoria completa"); ?>
+            <?php else: ?>  
+                <?php echo __("Trayectoria en curso"); ?>
+            <?php endif; ?>
+          
+          <?php else: ?> 
           <?php echo $student->getPromDef($course_result) ?>
+          <?php endif ?>
         <?php endif ?>
       </td>
 
@@ -267,5 +303,5 @@
     </tr>
   <?php endforeach; ?> 
     
-   <?php endif;?> 
+   <?php endif; */ ?> 
 </table>

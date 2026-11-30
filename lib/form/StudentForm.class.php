@@ -56,6 +56,12 @@ class StudentForm extends BaseStudentForm
 
 	  $this->setValidator('origin_school_id', new sfValidatorPropelChoice(array('required' => false, 'model' => 'OriginSchool', 'column' => 'id')));
 	  $this->getWidgetSchema()->setLabel('origin_school_id', 'Origin school');
+          
+          $this->setWidget('photos_authorization', new sfWidgetFormChoice(array('choices' =>array(NULL => '',0=>'No',1=>"Sí"))));
+          $this->setWidget('withdrawal_authorization', new sfWidgetFormChoice(array('choices' =>array(NULL => '',0=>'No',1=>"Sí"))));
+          
+          $this->getWidgetSchema()->setLabel('photos_authorization', 'Autorización para ser fotografiado y/o filmado');
+          $this->getWidgetSchema()->setLabel('withdrawal_authorization', 'Autorización para ingresar o retirarse del establecimiento');
   }
 
   public function unsetFields()
@@ -65,7 +71,7 @@ class StudentForm extends BaseStudentForm
 
   public function getFormFieldsDisplay()
   {
-    $personal_data_fields = array('person-lastname', 'person-firstname', 'person-identification_type', 'person-identification_number', 'person-sex', 'global_file_number', 'origin_school_id', 'person-cuil', 'person-birthdate', 'person-birth_country', 'person-birth_state','person-birth_department', 'person-birth_city','person-nationality_id', 'person-photo', 'person-observations', 'judicial_restriction');
+    $personal_data_fields = array('person-lastname', 'person-firstname', 'person-identification_type', 'person-identification_number', 'person-sex', 'global_file_number', 'origin_school_id', 'person-cuil', 'person-birthdate', 'person-birth_country', 'person-birth_state','person-birth_department', 'person-birth_city','person-nationality_id','person-nationality_other_id', 'person-photo', 'person-observations', 'judicial_restriction');
 
     if($this->getObject()->getPerson()->getPhoto())
     {
@@ -74,8 +80,9 @@ class StudentForm extends BaseStudentForm
 
     return array(
           'Personal data'   =>  $personal_data_fields,
-          'Contact data'    =>  array('person-email', 'person-phone', 'person-address'),
+          'Contact data'    =>  array('person-email', 'person-phone', 'person-alternative_phone','person-address'),
           'Health data'   =>  array('blood_group', 'blood_factor', 'health_coverage_id', 'emergency_information'),
+          'Authorizations' => array('photos_authorization' ,'withdrawal_authorization')
     );
   }
 
@@ -96,6 +103,6 @@ class StudentForm extends BaseStudentForm
 
 	public function getJavaScripts()
 	{
-		return array_merge(parent::getJavaScripts(), array("/dcReloadedFormExtraPlugin/js/select_jquery_autocomplete.js"));
+		return array_merge(parent::getJavaScripts(), array("/dcReloadedFormExtraPlugin/js/select_jquery_autocomplete.js","nationality.js"));
 	}
 }

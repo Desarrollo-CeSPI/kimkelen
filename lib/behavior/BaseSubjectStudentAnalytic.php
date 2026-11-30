@@ -173,8 +173,32 @@ class BaseSubjectStudentAnalytic
         }
         else
         {
-            $sacs = $this->css->getStudentApprovedCourseSubject();          
-            return (!is_null($sacs) ? $sacs->getMark() : ($as_label ? $this->getNullLabel() : null));
+            $sacs = $this->css->getStudentApprovedCourseSubject(); 
+            
+            if($this->css->getIsNotAverageable() )
+            {
+                if(! is_null($this->css->getNotAverageableCalification()) && $this->css->getNotAverageableCalification() == NotAverageableCalificationType::APPROVED)
+                {
+                    return "Aprobado";
+                }
+            	elseif(! is_null($this->css->getNotAverageableCalification()) && $this->css->getNotAverageableCalification() >= 7)
+            	{
+             
+        		$mark = $this->css->getNotAverageableCalification();
+        
+       			 return $mark;
+            	}
+            	else
+            	{
+            		  return $this->getNullLabel();
+           	 }
+
+
+            }else{
+                
+                return (!is_null($sacs) ? $sacs->getMark() : ($as_label ? $this->getNullLabel() : null));
+            }
+        
         }
  
     }
@@ -183,6 +207,30 @@ class BaseSubjectStudentAnalytic
     {
         if (!$this->approved && is_null($this->css->getStudentApprovedCourseSubject()))
             return $this->getNullLabel();
+        
+        
+        if($this->css->getIsNotAverageable() )
+        {
+            if(! is_null($this->css->getNotAverageableCalification()) && $this->css->getNotAverageableCalification() == NotAverageableCalificationType::APPROVED)
+            {
+                return "Aprobado";
+            }
+            elseif(! is_null($this->css->getNotAverageableCalification()) && $this->css->getNotAverageableCalification() >= 7)
+            {
+                $c = new num2text();
+                $mark = $this->css->getNotAverageableCalification();
+                $mark_symbol = trim($c->num2str($mark));
+        
+                return $mark_symbol;
+            }
+            else
+            {
+              return $this->getNullLabel();
+            }
+            
+            
+        }
+        
         $c = new num2text();
         $mark = $this->getMark();
         $mark_parts = explode(',', $mark);
@@ -265,6 +313,62 @@ class BaseSubjectStudentAnalytic
     public function getApproved()
     {
         return $this->approved;
+    }
+    
+    public function getBookSheet()
+    {
+        $approvationInstance = $this->approvationInstance();
+        
+        $c = new Criteria();
+        $c->addJoin(RecordPeer::ID, RecordDetailPeer::RECORD_ID);
+        $c->addJoin(RecordSheetPeer::RECORD_ID, RecordPeer::ID);
+        $c->add(RecordPeer::STATUS, RecordStatus::ACTIVE);
+        
+        
+        switch(get_class($approvationInstance)) {
+          case 'StudentApprovedCourseSubject':
+              
+                $c->add(RecordPeer::RECORD_TYPE, RecordType::COURSE);
+                $c->add(RecordPeer::COURSE_ORIGIN_ID,$approvationInstance->getCourseSubject()->getId());
+                $c->add(RecordDetailPeer::STUDENT_ID,$approvationInstance->getStudent()->getId());
+                return RecordSheetPeer::doSelectOne($c);
+            break;
+          case 'StudentDisapprovedCourseSubject':
+              $csse = CourseSubjectStudentExaminationPeer::retrieveLastByCourseSubjectStudentId($approvationInstance->getCourseSubjectStudent()->getId());
+                  
+                $c->add(RecordPeer::RECORD_TYPE, RecordType::EXAMINATION);
+                $c->add(RecordPeer::COURSE_ORIGIN_ID,$csse->getExaminationSubject()->getId());
+                $c->add(RecordDetailPeer::STUDENT_ID,$csse->getCourseSubjectStudent()->getStudent()->getId());
+                return RecordSheetPeer::doSelectOne($c);
+                
+            break;
+          case 'StudentRepprovedCourseSubject':
+               
+            $sers = StudentExaminationRepprovedSubjectPeer::retrieveByStudentRepprovedCourseSubject($approvationInstance); 
+            if(is_null($sers->getExaminationRepprovedSubject()))
+            {
+                //Estuvo en trayectorias. Es el año de la trayectoria + 1
+                $cssp = CourseSubjectStudentPathwayPeer::retrieveByCourseSubjectStudent($approvationInstance->getCourseSubjectStudent());
+                $c->add(RecordPeer::RECORD_TYPE, RecordType::COURSE);
+                $c->add(RecordPeer::COURSE_ORIGIN_ID,$cssp->getCourseSubject()->getId());
+                $c->add(RecordDetailPeer::STUDENT_ID,$cssp->getStudent()->getId());
+                return RecordSheetPeer::doSelectOne($c);
+            }
+            else
+            {
+                $c->add(RecordPeer::RECORD_TYPE, RecordType::EXAMINATION_REPPROVED);
+                $c->add(RecordPeer::COURSE_ORIGIN_ID,$sers->getExaminationRepprovedSubject()->getId());
+                $c->add(RecordDetailPeer::STUDENT_ID,$approvationInstance->getCourseSubjectStudent()->getStudent()->getId()); 
+                return RecordSheetPeer::doSelectOne($c);
+                
+            }
+            
+            break;
+            
+        }
+        
+        return;
+        
     }
     
 }

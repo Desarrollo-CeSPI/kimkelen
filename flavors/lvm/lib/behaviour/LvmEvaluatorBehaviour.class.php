@@ -150,7 +150,7 @@ class LvmEvaluatorBehaviour extends BaseEvaluatorBehaviour
           //Suma menor a 12: mesa de marzo (examen complementario)
           elseif ($sum_marks < 12)
           {
-            $student_disapproved_course_subject->setExaminationNumber(self::FEBRUARY);
+            $student_disapproved_course_subject->setExaminationNumber(self::DECEMBER);
           }
         }
         else
@@ -453,7 +453,13 @@ class LvmEvaluatorBehaviour extends BaseEvaluatorBehaviour
   {
     if ($this->hasApprovedAllCourseSubjects($student_career_school_year))
     {
-      $c = StudentApprovedCareerSubjectPeer::retrieveCriteriaForStudentCareerSchoolYear($student_career_school_year);
+      $c = new Criteria();
+      $c->add(StudentApprovedCareerSubjectPeer::STUDENT_ID, $student_career_school_year->getStudentId());
+      $c->addJoin(StudentApprovedCareerSubjectPeer::CAREER_SUBJECT_ID,  CareerSubjectPeer::ID);
+      $c->addJoin(StudentApprovedCareerSubjectPeer::SCHOOL_YEAR_ID, SchoolYearPeer::ID);
+      $c->add(CareerSubjectPeer::YEAR,$student_career_school_year->getYear());
+      $c->add(SchoolYearPeer::YEAR, $student_career_school_year->getCareerSchoolYear()->getSchoolYear()->getYear(), Criteria::GREATER_EQUAL);  
+        
       $student_approved_career_subjects = StudentApprovedCareerSubjectPeer::doSelect($c);
       if ($student_career_school_year->getYear() == 4)
       {
@@ -472,6 +478,7 @@ class LvmEvaluatorBehaviour extends BaseEvaluatorBehaviour
         }
         $sum += $sum_introduccion / 3;
         $count = count($student_approved_career_subjects) - 2;
+        
       }
       elseif ($student_career_school_year->getYear() == 6)
       {
@@ -513,6 +520,7 @@ class LvmEvaluatorBehaviour extends BaseEvaluatorBehaviour
         $count = $cant;
 
       }
+      
       if ($sum > 0 && $count > 0)
       {
         return number_format(round(($sum / $count), 2), 2, '.', '');
@@ -572,7 +580,8 @@ class LvmEvaluatorBehaviour extends BaseEvaluatorBehaviour
 
    public function getExaminationNumberFor($average, $is_free = false, $course_subject_student = null)
   {
-    return (($average >= self::MIN_NOTE)) ? self::DECEMBER : self::FEBRUARY;
+    // return (($average >= self::MIN_NOTE)) ? self::DECEMBER : self::FEBRUARY;
+       return self::DECEMBER;
   }
 
   /**
@@ -733,16 +742,22 @@ class LvmEvaluatorBehaviour extends BaseEvaluatorBehaviour
         }
         else
         {
-            $sum=0;
+          $sum=0;
+          $count=0;
           foreach ($course_subject_students as $course_subject_student)
           {
-            $sum += $course_subject_student->getFinalMark();
-          }
-          $count = count($course_subject_students);              
+            if($course_subject_student->getCourseSubject()->getCareerSubject()->getId() != self::ORIENTACION_ESCOLAR)
+            {
+               $sum += $course_subject_student->getFinalMark();
+              $count ++;
+            }  
+            
+          }              
         }
 
         if ($sum > 0 && $count > 0)
         {
+
           return round($sum/$count, 2);
         }
           

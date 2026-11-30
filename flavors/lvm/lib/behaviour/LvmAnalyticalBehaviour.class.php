@@ -73,17 +73,26 @@ class LvmAnalyticalBehaviour extends DefaultAnalyticalBehaviour
                         }
                     }
                    
+                    
+                    if($css->getCourseSubjectStudent()->getIsNotAverageable() && $css->getCourseSubjectStudent()->getNotAverageableCalification() == NotAverageableCalificationType::DISAPPROVED && is_null($css->getCourseSubjectStudent()->getStudentApprovedCareerSubject()))
+                    {
+                        $this->set_year_status($year_in_career, self::YEAR_INCOMPLETE);
+                            $this->add_missing_subject($css);
+                    }
+
                     $this->add_subject_to_year($year_in_career, $css);
                     $this->check_last_exam_date($css->getApprovedDate(false));
                 }
 
                 // Cálculo del promedio por año
+                if($school_year->getYear() != 2020)
+                {
                 foreach ($this->objects as $year => $data)
                 {
                     $this->process_year_average($year, $avg_mark_for_year[$year]['sum'], $avg_mark_for_year[$year]['count']);
                 }
                 $this->process_total_average($avg_mark_for_year);
-                
+                }
             }            
         }
     }

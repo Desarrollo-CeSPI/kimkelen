@@ -104,7 +104,7 @@ class BaseAnalyticalBehaviour
     
     public function get_year_average($year)
     {
-      return ($this->objects[$year]) ? $this->objects[$year]['average'] : NULL;
+      return ($this->objects[$year] && isset($this->objects[$year]['average'])) ? $this->objects[$year]['average'] : NULL;
     }
     
     public function get_year_status($year)
@@ -315,12 +315,18 @@ class BaseAnalyticalBehaviour
     {
         $sum = 0;
         $prom_anual = 0;
+        $total_years = count($avg_mark_for_year);
         foreach ($avg_mark_for_year as $year => $data)
         {
             if (self::YEAR_COMPLETE === $this->get_year_status($year))
             {
                 $prom_anual = $data['sum'] / $data['count'];
                 $sum += $prom_anual;
+               
+               if ($prom_anual == 0)
+               {
+                  $total_years = $total_years-1;
+               }
             }
             else
             {
@@ -328,7 +334,7 @@ class BaseAnalyticalBehaviour
                 return;
             }
         }
-        $this->total_average = ($sum/count($avg_mark_for_year));
+        $this->total_average = ($sum/$total_years);
     }
     
     public function process()
@@ -376,18 +382,26 @@ class BaseAnalyticalBehaviour
                             $this->add_missing_subject($css);
                         }
                     }
+                    
+                    if($css->getCourseSubjectStudent()->getIsNotAverageable() && $css->getCourseSubjectStudent()->getNotAverageableCalification() == NotAverageableCalificationType::DISAPPROVED && !$css->getMark(false))
+                    {
+                        $this->set_year_status($year_in_career, self::YEAR_INCOMPLETE);
+                            $this->add_missing_subject($css);
+                    }
                    
                     $this->add_subject_to_year($year_in_career, $css);
                     $this->check_last_exam_date($css->getApprovedDate(false));
                 }
 
                 // Cálculo del promedio por año
-                foreach ($this->objects as $year => $data)
+                if($school_year->getYear() != 2020)
                 {
-                    $this->process_year_average($year, $avg_mark_for_year[$year]['sum'], $avg_mark_for_year[$year]['count']);
-                }
-                $this->process_total_average($avg_mark_for_year);
-                
+                  foreach ($this->objects as $year => $data)
+                  {
+                      $this->process_year_average($year, $avg_mark_for_year[$year]['sum'], $avg_mark_for_year[$year]['count']);
+                  }
+                  $this->process_total_average($avg_mark_for_year);
+                }               
             }            
         }
     }

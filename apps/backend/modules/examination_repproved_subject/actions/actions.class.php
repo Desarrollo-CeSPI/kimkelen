@@ -138,6 +138,7 @@ class examination_repproved_subjectActions extends autoExamination_repproved_sub
         foreach ($this->forms as $form)
         {
           $form->save();
+          $this->examination_repproved_subject->saveCalificationsInRecord();
         }
 
         $this->getUser()->setFlash('notice', 'Las calificaciones se guardaron satisfactoriamente.');
@@ -159,6 +160,15 @@ class examination_repproved_subjectActions extends autoExamination_repproved_sub
   {
     $this->examination_repproved_subject = ExaminationRepprovedSubjectPeer::retrieveByPK($request->getParameter("id"));
     $this->examination_repproved_subject->close();
+
+    $this->getUser()->setFlash("notice", "The examination repproved subject has been successfully closed.");
+    $this->redirect("@examination_repproved_subject");
+  }
+
+  public function executeRealCloseNotAverageableCalifications(sfWebRequest $request)
+  {
+    $this->examination_repproved_subject = ExaminationRepprovedSubjectPeer::retrieveByPK($request->getParameter("id"));
+    $this->examination_repproved_subject->closeNotAverageableCalifications();
 
     $this->getUser()->setFlash("notice", "The examination repproved subject has been successfully closed.");
     $this->redirect("@examination_repproved_subject");
@@ -208,7 +218,7 @@ class examination_repproved_subjectActions extends autoExamination_repproved_sub
       {
         $this->form->save();
 
-        $this->getUser()->setFlash('notice', 'Los alumnos seleccionados han sido correctamente inscriptos a la mesa de examen.');
+        $this->getUser()->setFlash('notice', 'Los alumnos seleccionados han sido correctamente inscriptos a la mesa de examen. En caso de haber generado el acta deberá regenerarla.');
       }
     }
 
@@ -229,14 +239,14 @@ class examination_repproved_subjectActions extends autoExamination_repproved_sub
       return $pager;
   }
 
-  public function executePrintStudents(sfWebRequest $request)
+ /* public function executePrintStudents(sfWebRequest $request)
   {
     $this->examination_repproved_subject = $this->getRoute()->getObject();
     $this->students = $this->examination_repproved_subject->getStudents();
     $this->previous_url = $request->getReferer();
     $this->setLayout('cleanLayout');
 
-  }
+  }*/
 
   public function executeChangelogMarks(sfWebRequest $request)
   {
@@ -250,6 +260,159 @@ class examination_repproved_subjectActions extends autoExamination_repproved_sub
     $this->students = $this->examination_repproved_subject->getStudents();
     $this->previous_url = $this->getUser()->setAttribute('referer_module', 'examination_repproved_subject');
 
+  }
+  
+  public function executeAssignPhysicalSheet(sfWebRequest $request)
+  {
+    try
+    {
+      // when GETting
+      $this->examination_repproved_subject = $this->getRoute()->getObject();
+     
+    }
+    catch (Exception $e)
+    {
+      // when POSTing
+      $this->examination_repproved_subject = ExaminationRepprovedSubjectPeer::retrieveByPK($request->getParameter("id"));
+    }
+      
+    $record = RecordPeer::retrieveByCourseOriginIdAndRecordType($this->examination_repproved_subject->getId(), RecordType::EXAMINATION_REPPROVED);
+    $this->books = BookPeer::retrieveActives();
+    $this->forms= array();
+    $this->record_sheet = $record->getRecordSheet();
+    foreach ($record->getRecordSheets() as $rs)
+    {
+        $form = new RecordSheetForm($rs);
+        $form->getWidgetSchema()->setNameFormat("record_sheet_{$rs->getId()}[%s]");
+        $this->forms[$rs->getId()]= $form;
+    }
+      
+    if ($request->isMethod("post"))
+    {
+      $valid = count($this->forms);
+
+      foreach ($this->forms as $form)
+      {
+        $form->bind($request->getParameter($form->getName()));
+
+        if ($form->isValid())
+        {
+          $valid--;
+        }
+      }
+
+      if ($valid == 0)
+      { 
+        foreach ($this->forms as $form)
+        {
+          $form->save();
+        }
+        $this->getUser()->setFlash('notice', 'Los ítems fueron guardaron satisfactoriamente.');
+        $this->redirect('@examination_repproved_subject'); 
+      }
+      else
+      {
+        $this->getUser()->setFlash('error', 'Ocurrieron algunos errores. Por favor, intente nuevamente la operación.');
+      }
+    }
+      
+  }
+  
+  public function executeGenerateRecord(sfWebRequest $request)
+  {
+    $examination_repproved_subject = $this->getRoute()->getObject();
+    $record = RecordPeer::retrieveByCourseOriginIdAndRecordType($examination_repproved_subject->getId(), RecordType::EXAMINATION_REPPROVED);
+    if (!is_null($record))
+    {
+        $record->setStatus(RecordStatus::ANNULLED);
+        $record->save();
+    }
+    $examination_repproved_subject->generateRecord(); 
+    $this->getUser()->setFlash('info', 'El acta fue generada correctamente.');
+    $this->redirect('@examination_repproved_subject');             
+  }
+  
+  public function executePrintRecord(sfWebRequest $request)
+  {
+      $this->examination_subject = ExaminationRepprovedSubjectPeer::retrieveByPK($request->getParameter("id"));
+      $this->record = RecordPeer::retrieveByCourseOriginIdAndRecordType($this->examination_subject->getId(), RecordType::EXAMINATION_REPPROVED);
+      $this->setLayout('cleanLayout');
+     // $this->setTemplate('printRecord','examination_subject');
+      
+  }
+
+  public function getFormsNotAverageableCalifications(ExaminationRepprovedSubject $examination_repproved_subject)
+  {
+    $forms = array();
+    
+    //agrego el orden alfabetico para el listado de alumnos.
+    $criteria = new Criteria(ExaminationRepprovedSubjectPeer::DATABASE_NAME);
+    $criteria->addJoin(StudentExaminationRepprovedSubjectPeer::STUDENT_REPPROVED_COURSE_SUBJECT_ID, StudentRepprovedCourseSubjectPeer::ID);
+    $criteria->addJoin(StudentRepprovedCourseSubjectPeer::COURSE_SUBJECT_STUDENT_ID, CourseSubjectStudentPeer::ID);
+    $criteria->addJoin(CourseSubjectStudentPeer::STUDENT_ID,  StudentPeer::ID);
+    $criteria->addJoin(StudentPeer::PERSON_ID, PersonPeer::ID);
+    $criteria->addAscendingOrderByColumn(PersonPeer::LASTNAME);
+    
+    foreach ($examination_repproved_subject->getStudentExaminationRepprovedSubjects($criteria) as $student_examination_repproved_subject)
+    {
+      $form_name = SchoolBehaviourFactory::getInstance()->getFormFactory()->getStudentExaminationRepprovedSubjectNotAverageableForm();
+      $form = new $form_name($student_examination_repproved_subject);
+
+      $form->getWidgetSchema()->setNameFormat("student_examination_repproved_subject_{$student_examination_repproved_subject->getId()}[%s]");
+      $forms[$student_examination_repproved_subject->getId()] = $form;
+    }
+
+    return $forms;
+  }
+  
+  public function executeNotAverageableCalifications(sfWebRequest $request)
+  {
+    $this->examination_repproved_subject = $this->getRoute()->getObject();
+
+    $this->forms = $this->getFormsNotAverageableCalifications($this->examination_repproved_subject);
+  }
+
+   public function executeUpdateNotAverageableCalifications(sfWebRequest $request)
+  {
+    $this->examination_repproved_subject = ExaminationRepprovedSubjectPeer::retrieveByPK($request->getParameter("id"));
+
+    $this->forms = $this->getFormsNotAverageableCalifications($this->examination_repproved_subject);
+
+    if ($request->isMethod("post"))
+    {
+      $valid = count($this->forms);
+
+      foreach ($this->forms as $form)
+      {
+        $form->bind($request->getParameter($form->getName()));
+
+        if ($form->isValid())
+        {
+          $valid--;
+        }
+      }
+
+      if ($valid == 0)
+      {
+        foreach ($this->forms as $form)
+        {
+          $form->save();
+          $this->examination_repproved_subject->saveCalificationsInRecord();
+        }
+
+        $this->getUser()->setFlash('notice', 'Las calificaciones se guardaron satisfactoriamente.');
+      }
+      else
+      {
+        $this->getUser()->setFlash('error', 'Ocurrieron errores al intentar calificar los alumnos. Por favor, intente nuevamente la operación.');
+      }
+    }
+    $this->setTemplate('notAverageableCalifications');
+  }
+
+  public function executeCloseNotAverageableCalifications(sfWebRequest $request)
+  {
+    $this->examination_repproved_subject = $this->getRoute()->getObject();
   }
 
 }
